@@ -9,16 +9,36 @@
 
 <style>
 * { box-sizing: border-box; }
+
 body {
   margin: 0;
   background: #100d1b;
   color: #fff;
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
 }
-header { text-align: center; padding: 25px 15px 12px; }
-h1 { color: #d7a8ff; font-size: 32px; margin: 0; }
-header p { color: #aaa; font-size: 13px; }
-main { max-width: 600px; margin: auto; padding: 15px; }
+
+header {
+  text-align: center;
+  padding: 25px 15px 12px;
+}
+
+h1 {
+  color: #d7a8ff;
+  font-size: 32px;
+  margin: 0;
+}
+
+header p {
+  color: #aaa;
+  font-size: 13px;
+}
+
+main {
+  max-width: 600px;
+  margin: auto;
+  padding: 15px;
+}
+
 .panel {
   background: #211b30;
   border: 1px solid #382b4b;
@@ -26,8 +46,18 @@ main { max-width: 600px; margin: auto; padding: 15px; }
   padding: 16px;
   margin-bottom: 16px;
 }
-h2 { font-size: 17px; margin: 0 0 13px; }
-input[type=file] { width: 100%; color: #ccc; font-size: 13px; }
+
+h2 {
+  font-size: 17px;
+  margin: 0 0 13px;
+}
+
+input[type=file] {
+  width: 100%;
+  color: #ccc;
+  font-size: 13px;
+}
+
 button {
   border: 0;
   border-radius: 12px;
@@ -36,10 +66,26 @@ button {
   font-weight: 700;
   cursor: pointer;
 }
-.primary { background: #b779ed; color: #160d20; }
-.secondary { background: #3b304c; color: white; }
-.danger { background: #e75b78; color: white; }
-button:disabled { opacity: .4; }
+
+.primary {
+  background: #b779ed;
+  color: #160d20;
+}
+
+.secondary {
+  background: #3b304c;
+  color: white;
+}
+
+.danger {
+  background: #e75b78;
+  color: white;
+}
+
+button:disabled {
+  opacity: .4;
+}
+
 .media {
   width: 100%;
   max-height: 260px;
@@ -47,8 +93,18 @@ button:disabled { opacity: .4; }
   border-radius: 12px;
   background: #08070d;
 }
-.controls { display: flex; gap: 9px; flex-wrap: wrap; margin-top: 12px; }
-.controls button { flex: 1; }
+
+.controls {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.controls button {
+  flex: 1;
+}
+
 .camera {
   width: 100%;
   aspect-ratio: 3 / 4;
@@ -56,60 +112,116 @@ button:disabled { opacity: .4; }
   object-fit: cover;
   background: #08070d;
   border-radius: 15px;
+
+  /* Mirror preview kamera depan */
+  transform: scaleX(-1);
 }
-.status { color: #d7a8ff; font-size: 13px; margin-top: 12px; }
-.small { color: #aaa; font-size: 12px; line-height: 1.6; }
+
+.status {
+  color: #d7a8ff;
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+.small {
+  color: #aaa;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 #downloadArea a {
   color: #e0b8ff;
   font-weight: bold;
 }
-footer { text-align: center; color: #777; font-size: 12px; padding: 20px; }
+
+footer {
+  text-align: center;
+  color: #777;
+  font-size: 12px;
+  padding: 20px;
+}
 </style>
 </head>
 
 <body>
+
 <header>
   <h1>ayonyanyi 🎤</h1>
   <p>Your little personal karaoke studio</p>
 </header>
 
 <main>
+
   <section class="panel">
     <h2>🎵 1. Pilih musik karaoke</h2>
+
     <input id="audioFile" type="file"
       accept="audio/*,video/mp4,video/webm">
-    <video id="musicVideo" class="media" controls playsinline hidden></video>
-    <audio id="musicAudio" class="media" controls hidden></audio>
-    <p class="small" id="fileStatus">Belum ada musik dipilih.</p>
+
+    <video id="musicVideo" class="media"
+      controls playsinline hidden></video>
+
+    <audio id="musicAudio" class="media"
+      controls hidden></audio>
+
+    <p class="small" id="fileStatus">
+      Belum ada musik dipilih.
+    </p>
   </section>
 
   <section class="panel">
     <h2>🤳 2. Camera studio</h2>
-    <video id="camera" class="camera" autoplay muted playsinline></video>
+
+    <video id="camera"
+      class="camera"
+      autoplay muted playsinline></video>
+
     <div class="controls">
-      <button class="secondary" id="cameraBtn">Aktifkan kamera</button>
+      <button class="secondary" id="cameraBtn">
+        Aktifkan kamera
+      </button>
     </div>
-    <p class="small">Gunakan kamera depan untuk merekam penampilanmu.</p>
+
+    <p class="small">
+      Gunakan kamera depan untuk merekam penampilanmu.
+    </p>
   </section>
 
   <section class="panel">
     <h2>🎙️ 3. Recording studio</h2>
+
     <div class="controls">
-      <button class="primary" id="startBtn">● Mulai rekam</button>
-      <button class="danger" id="stopBtn" disabled>■ Stop</button>
+      <button class="primary" id="startBtn">
+        ● Mulai rekam
+      </button>
+
+      <button class="danger" id="stopBtn" disabled>
+        ■ Stop
+      </button>
     </div>
-    <p class="status" id="status">Studio siap digunakan.</p>
+
+    <p class="status" id="status">
+      Studio siap digunakan.
+    </p>
+
     <p class="small">
-      Saat mulai merekam, musik akan diputar dan suara mikrofon
-      akan digabungkan dengan video kamera.
+      Saat mulai merekam, musik akan diputar dan suara
+      mikrofon akan digabungkan dengan video kamera.
     </p>
   </section>
 
   <section class="panel">
     <h2>💜 4. Hasil rekaman</h2>
-    <video id="resultVideo" class="media" controls playsinline hidden></video>
-    <p id="downloadArea" class="small">Hasil rekaman akan muncul di sini.</p>
+
+    <video id="resultVideo"
+      class="media"
+      controls playsinline hidden></video>
+
+    <p id="downloadArea" class="small">
+      Hasil rekaman akan muncul di sini.
+    </p>
   </section>
+
 </main>
 
 <footer>Made with 💜 by ayonyanyi</footer>
@@ -140,7 +252,10 @@ audioFile.addEventListener("change", () => {
   const file = audioFile.files[0];
   if (!file) return;
 
-  if (currentMediaURL) URL.revokeObjectURL(currentMediaURL);
+  if (currentMediaURL) {
+    URL.revokeObjectURL(currentMediaURL);
+  }
+
   currentMediaURL = URL.createObjectURL(file);
 
   audio.pause();
@@ -154,12 +269,14 @@ audioFile.addEventListener("change", () => {
     video.hidden = false;
     audio.hidden = true;
     video.load();
+
   } else if (file.type.startsWith("audio/")) {
     activeMedia = audio;
     audio.src = currentMediaURL;
     audio.hidden = false;
     video.hidden = true;
     audio.load();
+
   } else {
     alert("Format file belum didukung.");
     return;
@@ -167,7 +284,9 @@ audioFile.addEventListener("change", () => {
 
   document.getElementById("fileStatus").textContent =
     "Musik dipilih: " + file.name;
-  statusText.textContent = "Musik siap. Aktifkan kamera sebelum merekam.";
+
+  statusText.textContent =
+    "Musik siap. Aktifkan kamera sebelum merekam.";
 });
 
 async function activateCamera() {
@@ -182,18 +301,28 @@ async function activateCamera() {
     });
 
     camera.srcObject = cameraStream;
-    statusText.textContent = "Kamera dan mikrofon aktif 💜";
+
+    statusText.textContent =
+      "Kamera dan mikrofon aktif 💜";
+
   } catch (error) {
-    alert("Kamera/mikrofon tidak bisa diaktifkan. Periksa izin Safari: " + error.message);
+    alert(
+      "Kamera/mikrofon tidak bisa diaktifkan. " +
+      "Periksa izin Safari: " + error.message
+    );
   }
 }
 
-document.getElementById("cameraBtn").addEventListener("click", activateCamera);
+document.getElementById("cameraBtn")
+  .addEventListener("click", activateCamera);
 
 startBtn.addEventListener("click", async () => {
   try {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      throw new Error("Browser tidak mendukung akses kamera.");
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error(
+        "Browser tidak mendukung akses kamera."
+      );
     }
 
     if (!activeMedia) {
@@ -204,29 +333,46 @@ startBtn.addEventListener("click", async () => {
     if (!cameraStream) {
       await activateCamera();
     }
+
     if (!cameraStream) return;
 
     if (!window.MediaRecorder) {
-      throw new Error("Browser ini belum mendukung perekaman video.");
+      throw new Error(
+        "Browser ini belum mendukung perekaman video."
+      );
     }
 
-    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    audioContext = new (
+      window.AudioContext || window.webkitAudioContext
+    )();
+
     await audioContext.resume();
 
-    outputDestination = audioContext.createMediaStreamDestination();
+    outputDestination =
+      audioContext.createMediaStreamDestination();
 
-    musicSource = audioContext.createMediaElementSource(activeMedia);
+    musicSource =
+      audioContext.createMediaElementSource(activeMedia);
+
     musicSource.connect(audioContext.destination);
     musicSource.connect(outputDestination);
 
-    micSource = audioContext.createMediaStreamSource(cameraStream);
+    micSource =
+      audioContext.createMediaStreamSource(cameraStream);
+
     micSource.connect(audioContext.destination);
     micSource.connect(outputDestination);
 
-    const videoTrack = cameraStream.getVideoTracks()[0];
-    const audioTrack = outputDestination.stream.getAudioTracks()[0];
+    const videoTrack =
+      cameraStream.getVideoTracks()[0];
 
-    recordingStream = new MediaStream([videoTrack, audioTrack]);
+    const audioTrack =
+      outputDestination.stream.getAudioTracks()[0];
+
+    recordingStream = new MediaStream([
+      videoTrack,
+      audioTrack
+    ]);
 
     const formats = [
       "video/mp4",
@@ -239,51 +385,73 @@ startBtn.addEventListener("click", async () => {
     );
 
     recorder = chosenFormat
-      ? new MediaRecorder(recordingStream, { mimeType: chosenFormat })
+      ? new MediaRecorder(recordingStream, {
+          mimeType: chosenFormat
+        })
       : new MediaRecorder(recordingStream);
 
     chunks = [];
 
     recorder.ondataavailable = event => {
-      if (event.data && event.data.size > 0) chunks.push(event.data);
+      if (event.data && event.data.size > 0) {
+        chunks.push(event.data);
+      }
     };
 
     recorder.onstop = () => {
       const type = recorder.mimeType || "video/mp4";
       const blob = new Blob(chunks, { type });
 
-      if (currentURL) URL.revokeObjectURL(currentURL);
+      if (currentURL) {
+        URL.revokeObjectURL(currentURL);
+      }
+
       currentURL = URL.createObjectURL(blob);
 
       resultVideo.src = currentURL;
       resultVideo.hidden = false;
 
-      const extension = type.includes("mp4") ? "mp4" : "webm";
+      const extension =
+        type.includes("mp4") ? "mp4" : "webm";
+
       document.getElementById("downloadArea").innerHTML =
         '<a href="' + currentURL +
-        '" download="ayonyanyi-recording.' + extension +
+        '" download="ayonyanyi-recording.' +
+        extension +
         '">⬇️ Download hasil rekaman</a>';
 
-      statusText.textContent = "Rekaman selesai! 💜";
+      statusText.textContent =
+        "Rekaman selesai! 💜";
     };
 
     recorder.start();
+
     await activeMedia.play();
 
     startBtn.disabled = true;
     stopBtn.disabled = false;
-    statusText.textContent = "🔴 Sedang merekam! Nyanyiii!";
+
+    statusText.textContent =
+      "🔴 Sedang merekam! Nyanyiii!";
+
   } catch (error) {
-    statusText.textContent = "Terjadi kendala: " + error.message;
-    alert("Belum bisa mulai merekam: " + error.message);
+    statusText.textContent =
+      "Terjadi kendala: " + error.message;
+
+    alert(
+      "Belum bisa mulai merekam: " + error.message
+    );
+
     cleanupAudio();
   }
 });
 
 function cleanupAudio() {
-  if (audioContext && audioContext.state !== "closed") {
+  if (audioContext &&
+      audioContext.state !== "closed") {
     audioContext.close();
   }
+
   audioContext = null;
   musicSource = null;
   micSource = null;
@@ -295,28 +463,30 @@ stopBtn.addEventListener("click", () => {
     recorder.stop();
   }
 
-  if (activeMedia) activeMedia.pause();
+  if (activeMedia) {
+    activeMedia.pause();
+  }
 
   startBtn.disabled = false;
   stopBtn.disabled = true;
 
-  if (audioContext && audioContext.state !== "closed") {
-    audioContext.close();
-  }
-
-  audioContext = null;
-  musicSource = null;
-  micSource = null;
-  outputDestination = null;
+  cleanupAudio();
 });
 
 window.addEventListener("beforeunload", () => {
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
   }
-  if (currentURL) URL.revokeObjectURL(currentURL);
-  if (currentMediaURL) URL.revokeObjectURL(currentMediaURL);
+
+  if (currentURL) {
+    URL.revokeObjectURL(currentURL);
+  }
+
+  if (currentMediaURL) {
+    URL.revokeObjectURL(currentMediaURL);
+  }
 });
 </script>
+
 </body>
 </html>
