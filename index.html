@@ -167,26 +167,14 @@ footer {
 <section class="panel">
   <h2>🎵 1. Pilih musik karaoke</h2>
 
-  <input
-    id="audioFile"
-    type="file"
-    accept="audio/*,video/mp4,video/webm"
-  >
+  <input id="audioFile" type="file"
+    accept="audio/*,video/mp4,video/webm">
 
-  <video
-    id="musicVideo"
-    class="media"
-    controls
-    playsinline
-    hidden
-  ></video>
+  <video id="musicVideo" class="media"
+    controls playsinline hidden></video>
 
-  <audio
-    id="musicAudio"
-    class="media"
-    controls
-    hidden
-  ></audio>
+  <audio id="musicAudio" class="media"
+    controls hidden></audio>
 
   <p class="small" id="fileStatus">
     Belum ada musik dipilih.
@@ -196,12 +184,7 @@ footer {
 <section class="panel">
   <h2>🤳 2. Camera studio</h2>
 
-  <video
-    id="camera"
-    autoplay
-    muted
-    playsinline
-  ></video>
+  <video id="camera" autoplay muted playsinline></video>
 
   <div class="controls">
     <button class="secondary" id="cameraBtn">
@@ -222,13 +205,8 @@ footer {
       <span>🎵 Volume musik</span>
       <strong id="musicValue">65%</strong>
     </label>
-    <input
-      id="musicVolume"
-      type="range"
-      min="0"
-      max="100"
-      value="65"
-    >
+    <input id="musicVolume" type="range"
+      min="0" max="100" value="65">
   </div>
 
   <div class="volume-control">
@@ -236,18 +214,13 @@ footer {
       <span>🎙️ Volume vokal</span>
       <strong id="voiceValue">100%</strong>
     </label>
-    <input
-      id="voiceVolume"
-      type="range"
-      min="0"
-      max="200"
-      value="100"
-    >
+    <input id="voiceVolume" type="range"
+      min="0" max="200" value="100">
   </div>
 
   <p class="small">
-    Atur keseimbangan musik dan suara kamu.
-    Pengaturan ini memengaruhi hasil rekaman.
+    Atur keseimbangan musik dan vokal.
+    Perubahan volume berlaku pada suara rekaman.
   </p>
 </section>
 
@@ -267,22 +240,13 @@ footer {
   <p class="status" id="status">
     Studio siap digunakan.
   </p>
-
-  <p class="small">
-    Musik dan mikrofon digabungkan ke dalam hasil rekaman.
-  </p>
 </section>
 
 <section class="panel">
   <h2>💜 5. Hasil rekaman</h2>
 
-  <video
-    id="resultVideo"
-    class="media"
-    controls
-    playsinline
-    hidden
-  ></video>
+  <video id="resultVideo" class="media"
+    controls playsinline hidden></video>
 
   <p id="downloadArea" class="small">
     Hasil rekaman akan muncul di sini.
@@ -291,9 +255,7 @@ footer {
 
 </main>
 
-<footer>
-  Made with 💜 by ayonyanyi
-</footer>
+<footer>Made with 💜 by ayonyanyi</footer>
 
 <script>
 const audioFile = document.getElementById("audioFile");
@@ -314,28 +276,106 @@ let recorder = null;
 let chunks = [];
 
 let audioContext = null;
-let musicSource = null;
-let micSource = null;
+let outputDestination = null;
 
 let musicGain = null;
 let micGain = null;
-let outputDestination = null;
+let micSource = null;
+let micStreamUsed = null;
 
+let activeMedia = null;
 let recordingStream = null;
+
 let currentURL = null;
 let currentMediaURL = null;
-let activeMedia = null;
-
 let isRecording = false;
 
-/* VOLUME DISPLAY */
+/*
+  Setiap elemen media hanya dibuatkan source
+  satu kali selama halaman dibuka.
+*/
+const mediaSources = new WeakMap();
+
+/* AUDIO GRAPH */
+
+function setupAudioGraph() {
+  if (!audioContext) {
+    const AudioContextClass =
+      window.AudioContext || window.webkitAudioContext;
+
+    if (!AudioContextClass) {
+      throw new Error("Web Audio tidak didukung browser.");
+    }
+
+    audioContext = new AudioContextClass();
+
+    outputDestination =
+      audioContext.createMediaStreamDestination();
+
+    musicGain = audioContext.createGain();
+    micGain = audioContext.createGain();
+
+    // Musik ke speaker agar bisa didengar.
+    musicGain.connect(audioContext.destination);
+
+    // Musik ke hasil rekaman.
+    musicGain.connect(outputDestination);
+
+    // Mikrofon hanya ke hasil rekaman.
+    micGain.connect(outputDestination);
+  }
+
+  return audioContext.resume();
+}
+
+/* MUSIC SOURCE */
+
+function connectMusic(mediaElement) {
+  if (!mediaSources.has(mediaElement)) {
+    const source =
+      audioContext.createMediaElementSource(mediaElement);
+
+    source.connect(musicGain);
+
+    mediaSources.set(mediaElement, source);
+  }
+
+  musicGain.gain.value =
+    Number(musicVolume.value) / 100;
+}
+
+/* MICROPHONE SOURCE */
+
+function connectMicrophone() {
+  if (!cameraStream) {
+    throw new Error("Kamera dan mikrofon belum aktif.");
+  }
+
+  if (micStreamUsed !== cameraStream) {
+    if (micSource) {
+      micSource.disconnect();
+    }
+
+    micSource =
+      audioContext.createMediaStreamSource(cameraStream);
+
+    micSource.connect(micGain);
+    micStreamUsed = cameraStream;
+  }
+
+  micGain.gain.value =
+    Number(voiceVolume.value) / 100;
+}
+
+/* VOLUME CONTROLS */
 
 musicVolume.addEventListener("input", () => {
   document.getElementById("musicValue").textContent =
     musicVolume.value + "%";
 
   if (musicGain) {
-    musicGain.gain.value = musicVolume.value / 100;
+    musicGain.gain.value =
+      Number(musicVolume.value) / 100;
   }
 });
 
@@ -344,7 +384,8 @@ voiceVolume.addEventListener("input", () => {
     voiceVolume.value + "%";
 
   if (micGain) {
-    micGain.gain.value = voiceVolume.value / 100;
+    micGain.gain.value =
+      Number(voiceVolume.value) / 100;
   }
 });
 
@@ -411,9 +452,7 @@ async function activateCamera() {
     }
 
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: {
-        facingMode: "user"
-      },
+      video: { facingMode: "user" },
       audio: {
         echoCancellation: true,
         noiseSuppression: true,
@@ -429,11 +468,7 @@ async function activateCamera() {
 
   } catch (error) {
     cameraStream = null;
-
-    alert(
-      "Kamera/mikrofon tidak bisa diaktifkan: " +
-      error.message
-    );
+    alert("Kamera/mikrofon gagal: " + error.message);
   }
 }
 
@@ -458,58 +493,13 @@ startBtn.addEventListener("click", async () => {
     if (!cameraStream) return;
 
     if (!window.MediaRecorder) {
-      throw new Error(
-        "Browser ini belum mendukung MediaRecorder."
-      );
+      throw new Error("MediaRecorder tidak didukung browser.");
     }
 
-    if (activeMedia.readyState < 2) {
-      await new Promise((resolve, reject) => {
-        activeMedia.addEventListener("canplay", resolve, {
-          once: true
-        });
+    await setupAudioGraph();
 
-        activeMedia.addEventListener("error", reject, {
-          once: true
-        });
-      });
-    }
-
-    audioContext = new (
-      window.AudioContext || window.webkitAudioContext
-    )();
-
-    await audioContext.resume();
-
-    outputDestination =
-      audioContext.createMediaStreamDestination();
-
-    musicSource =
-      audioContext.createMediaElementSource(activeMedia);
-
-    musicGain = audioContext.createGain();
-    micGain = audioContext.createGain();
-
-    musicGain.gain.value =
-      musicVolume.value / 100;
-
-    micGain.gain.value =
-      voiceVolume.value / 100;
-
-    musicSource.connect(musicGain);
-    musicGain.connect(outputDestination);
-
-    micSource =
-      audioContext.createMediaStreamSource(cameraStream);
-
-    micSource.connect(micGain);
-    micGain.connect(outputDestination);
-
-    /*
-      PENTING:
-      Mikrofon TIDAK dihubungkan ke speaker.
-      Mikrofon hanya masuk ke jalur rekaman.
-    */
+    connectMusic(activeMedia);
+    connectMicrophone();
 
     const videoTrack =
       cameraStream.getVideoTracks()[0];
@@ -549,9 +539,7 @@ startBtn.addEventListener("click", async () => {
     recorder.onstop = () => {
       const type = recorder.mimeType || "video/webm";
 
-      const blob = new Blob(chunks, {
-        type: type
-      });
+      const blob = new Blob(chunks, { type });
 
       if (currentURL) {
         URL.revokeObjectURL(currentURL);
@@ -571,13 +559,17 @@ startBtn.addEventListener("click", async () => {
         extension +
         '">⬇️ Download hasil rekaman</a>';
 
-      statusText.textContent =
-        "Rekaman selesai! 💜";
+      statusText.textContent = "Rekaman selesai! 💜";
     };
+
+    /*
+      Mulai recorder dan musik hampir bersamaan.
+    */
+    const playPromise = activeMedia.play();
 
     recorder.start();
 
-    await activeMedia.play();
+    await playPromise;
 
     isRecording = true;
     startBtn.disabled = true;
@@ -587,30 +579,20 @@ startBtn.addEventListener("click", async () => {
       "🔴 Sedang merekam! Nyanyiii!";
 
   } catch (error) {
+    if (recorder && recorder.state !== "inactive") {
+      recorder.stop();
+    }
+
+    isRecording = false;
+    startBtn.disabled = false;
+    stopBtn.disabled = true;
+
     statusText.textContent =
       "Terjadi kendala: " + error.message;
 
     alert("Belum bisa merekam: " + error.message);
-
-    cleanupAudio();
   }
 });
-
-/* CLEANUP AUDIO */
-
-function cleanupAudio() {
-  if (audioContext && audioContext.state !== "closed") {
-    audioContext.close();
-  }
-
-  audioContext = null;
-  musicSource = null;
-  micSource = null;
-  musicGain = null;
-  micGain = null;
-  outputDestination = null;
-  recordingStream = null;
-}
 
 /* STOP RECORDING */
 
@@ -628,7 +610,7 @@ stopBtn.addEventListener("click", () => {
   startBtn.disabled = false;
   stopBtn.disabled = true;
 
-  cleanupAudio();
+  statusText.textContent = "Memproses hasil rekaman...";
 });
 
 /* CLEANUP */
@@ -638,13 +620,12 @@ window.addEventListener("beforeunload", () => {
     cameraStream.getTracks().forEach(track => track.stop());
   }
 
-  if (currentURL) {
-    URL.revokeObjectURL(currentURL);
+  if (audioContext && audioContext.state !== "closed") {
+    audioContext.close();
   }
 
-  if (currentMediaURL) {
-    URL.revokeObjectURL(currentMediaURL);
-  }
+  if (currentURL) URL.revokeObjectURL(currentURL);
+  if (currentMediaURL) URL.revokeObjectURL(currentMediaURL);
 });
 </script>
 
