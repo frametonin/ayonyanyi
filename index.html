@@ -52,10 +52,18 @@ h2 {
   margin: 0 0 13px;
 }
 
-input[type=file] {
+input[type=file], select {
   width: 100%;
-  color: #ccc;
-  font-size: 13px;
+  color: #ddd;
+  font-size: 14px;
+}
+
+select {
+  background: #332744;
+  border: 1px solid #59446e;
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 8px;
 }
 
 button {
@@ -101,7 +109,6 @@ button:disabled { opacity: .4; }
   background: #08070d;
   border-radius: 15px;
   transform: scaleX(-1);
-  -webkit-transform: scaleX(-1);
 }
 
 .controls {
@@ -116,6 +123,7 @@ button:disabled { opacity: .4; }
 .status {
   color: #d7a8ff;
   font-size: 13px;
+  line-height: 1.6;
   margin-top: 12px;
 }
 
@@ -125,9 +133,7 @@ button:disabled { opacity: .4; }
   line-height: 1.6;
 }
 
-.volume-control {
-  margin-top: 17px;
-}
+.volume-control { margin-top: 17px; }
 
 .volume-control label {
   display: flex;
@@ -182,13 +188,40 @@ footer {
 </section>
 
 <section class="panel">
-  <h2>🤳 2. Camera studio</h2>
+  <h2>🎧 2. Audio output & microphone</h2>
+
+  <p class="small">
+    Hubungkan AirPods atau headset sebelum memulai.
+    Musik akan mengikuti output audio yang dipilih iPhone.
+  </p>
+
+  <label class="small" for="micSelect">
+    Pilih mikrofon untuk merekam vokal:
+  </label>
+
+  <select id="micSelect">
+    <option value="">Mikrofon default iPhone</option>
+  </select>
+
+  <div class="controls">
+    <button class="secondary" id="refreshMicBtn">
+      Periksa perangkat
+    </button>
+  </div>
+
+  <p class="small" id="micStatus">
+    Mikrofon belum diaktifkan.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>🤳 3. Camera studio</h2>
 
   <video id="camera" autoplay muted playsinline></video>
 
   <div class="controls">
     <button class="secondary" id="cameraBtn">
-      Aktifkan kamera
+      Aktifkan kamera & mic
     </button>
   </div>
 
@@ -198,7 +231,7 @@ footer {
 </section>
 
 <section class="panel">
-  <h2>🎚️ 3. Audio mixer</h2>
+  <h2>🎚️ 4. Audio mixer</h2>
 
   <div class="volume-control">
     <label>
@@ -219,13 +252,12 @@ footer {
   </div>
 
   <p class="small">
-    Atur keseimbangan musik dan vokal.
-    Perubahan volume berlaku pada suara rekaman.
+    Volume musik dan vokal dapat diatur secara terpisah.
   </p>
 </section>
 
 <section class="panel">
-  <h2>🔴 4. Recording studio</h2>
+  <h2>🔴 5. Recording studio</h2>
 
   <div class="controls">
     <button class="primary" id="startBtn">
@@ -243,7 +275,7 @@ footer {
 </section>
 
 <section class="panel">
-  <h2>💜 5. Hasil rekaman</h2>
+  <h2>💜 6. Hasil rekaman</h2>
 
   <video id="resultVideo" class="media"
     controls playsinline hidden></video>
@@ -265,13 +297,18 @@ const camera = document.getElementById("camera");
 const resultVideo = document.getElementById("resultVideo");
 
 const statusText = document.getElementById("status");
+const micStatus = document.getElementById("micStatus");
+
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 
+const micSelect = document.getElementById("micSelect");
 const musicVolume = document.getElementById("musicVolume");
 const voiceVolume = document.getElementById("voiceVolume");
 
 let cameraStream = null;
+let micStream = null;
+
 let recorder = null;
 let chunks = [];
 
@@ -281,30 +318,25 @@ let outputDestination = null;
 let musicGain = null;
 let micGain = null;
 let micSource = null;
-let micStreamUsed = null;
+let musicSource = null;
 
 let activeMedia = null;
-let recordingStream = null;
-
-let currentURL = null;
 let currentMediaURL = null;
+let currentRecordingURL = null;
+
 let isRecording = false;
 
-/*
-  Setiap elemen media hanya dibuatkan source
-  satu kali selama halaman dibuka.
-*/
 const mediaSources = new WeakMap();
 
 /* AUDIO GRAPH */
 
-function setupAudioGraph() {
+async function setupAudioGraph() {
   if (!audioContext) {
     const AudioContextClass =
       window.AudioContext || window.webkitAudioContext;
 
     if (!AudioContextClass) {
-      throw new Error("Web Audio tidak didukung browser.");
+      throw new Error("Web Audio tidak didukung browser ini.");
     }
 
     audioContext = new AudioContextClass();
@@ -315,20 +347,25 @@ function setupAudioGraph() {
     musicGain = audioContext.createGain();
     micGain = audioContext.createGain();
 
-    // Musik ke speaker agar bisa didengar.
+    // Musik menuju headset/output iPhone
     musicGain.connect(audioContext.destination);
 
-    // Musik ke hasil rekaman.
+    // Musik juga masuk ke hasil rekaman
     musicGain.connect(outputDestination);
 
-    // Mikrofon hanya ke hasil rekaman.
+    // Mikrofon hanya masuk ke hasil rekaman
+    // Tidak diarahkan ke speaker, untuk menghindari feedback
     micGain.connect(outputDestination);
   }
 
-  return audioContext.resume();
+  await audioContext.resume();
+
+  if (audioContext.state !== "running") {
+    throw new Error("Audio belum aktif. Coba tekan Mulai Rekam lagi.");
+  }
 }
 
-/* MUSIC SOURCE */
+/* MUSIC */
 
 function connectMusic(mediaElement) {
   if (!mediaSources.has(mediaElement)) {
@@ -336,7 +373,6 @@ function connectMusic(mediaElement) {
       audioContext.createMediaElementSource(mediaElement);
 
     source.connect(musicGain);
-
     mediaSources.set(mediaElement, source);
   }
 
@@ -344,28 +380,214 @@ function connectMusic(mediaElement) {
     Number(musicVolume.value) / 100;
 }
 
-/* MICROPHONE SOURCE */
+/* MICROPHONE */
 
 function connectMicrophone() {
-  if (!cameraStream) {
-    throw new Error("Kamera dan mikrofon belum aktif.");
+  if (!micStream) {
+    throw new Error("Mikrofon belum aktif.");
   }
 
-  if (micStreamUsed !== cameraStream) {
-    if (micSource) {
-      micSource.disconnect();
-    }
-
-    micSource =
-      audioContext.createMediaStreamSource(cameraStream);
-
-    micSource.connect(micGain);
-    micStreamUsed = cameraStream;
+  if (micSource) {
+    micSource.disconnect();
   }
+
+  micSource =
+    audioContext.createMediaStreamSource(micStream);
+
+  micSource.connect(micGain);
 
   micGain.gain.value =
     Number(voiceVolume.value) / 100;
 }
+
+/* DEVICE LIST */
+
+async function refreshMicrophones() {
+  try {
+    if (!navigator.mediaDevices?.enumerateDevices) {
+      throw new Error("Daftar perangkat tidak tersedia.");
+    }
+
+    const devices =
+      await navigator.mediaDevices.enumerateDevices();
+
+    const microphones =
+      devices.filter(device => device.kind === "audioinput");
+
+    const previousValue = micSelect.value;
+
+    micSelect.innerHTML = "";
+
+    if (microphones.length === 0) {
+      micSelect.innerHTML =
+        '<option value="">Mikrofon default iPhone</option>';
+      micStatus.textContent =
+        "Safari belum menampilkan daftar mikrofon.";
+      return;
+    }
+
+    microphones.forEach((device, index) => {
+      const option = document.createElement("option");
+
+      option.value = device.deviceId;
+
+      option.textContent = device.label ||
+        "Mikrofon " + (index + 1);
+
+      micSelect.appendChild(option);
+    });
+
+    if (previousValue &&
+        microphones.some(d => d.deviceId === previousValue)) {
+      micSelect.value = previousValue;
+    }
+
+    micStatus.textContent =
+      "Ditemukan " + microphones.length +
+      " perangkat mikrofon. Pilih mikrofon internal iPhone jika tersedia.";
+
+  } catch (error) {
+    micStatus.textContent =
+      "Tidak dapat membaca perangkat: " + error.message;
+  }
+}
+
+/* REQUEST MICROPHONE */
+
+async function acquireMicrophone() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Akses mikrofon tidak tersedia.");
+  }
+
+  const selectedDevice = micSelect.value;
+
+  const audioConstraints = {
+    echoCancellation: false,
+    noiseSuppression: false,
+    autoGainControl: false
+  };
+
+  if (selectedDevice) {
+    audioConstraints.deviceId = {
+      exact: selectedDevice
+    };
+  }
+
+  try {
+    const newStream =
+      await navigator.mediaDevices.getUserMedia({
+        audio: audioConstraints
+      });
+
+    if (micStream) {
+      micStream.getTracks().forEach(track => track.stop());
+    }
+
+    micStream = newStream;
+
+    await refreshMicrophones();
+
+    const track = micStream.getAudioTracks()[0];
+
+    micStatus.textContent =
+      "Mikrofon aktif: " + (track.label || "Mikrofon default");
+
+  } catch (error) {
+    // Jika perangkat pilihan tidak tersedia,
+    // coba mikrofon default browser.
+    if (selectedDevice) {
+      micSelect.value = "";
+
+      const fallback =
+        await navigator.mediaDevices.getUserMedia({
+          audio: true
+        });
+
+      if (micStream) {
+        micStream.getTracks().forEach(track => track.stop());
+      }
+
+      micStream = fallback;
+
+      micStatus.textContent =
+        "Perangkat pilihan tidak tersedia. Menggunakan mikrofon default.";
+    } else {
+      throw error;
+    }
+  }
+}
+
+/* CAMERA */
+
+async function activateCamera() {
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) {
+      throw new Error("Akses kamera tidak tersedia.");
+    }
+
+    if (cameraStream) {
+      cameraStream.getTracks().forEach(track => track.stop());
+    }
+
+    cameraStream =
+      await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: "user"
+        },
+        audio: false
+      });
+
+    camera.srcObject = cameraStream;
+    await camera.play();
+
+    await acquireMicrophone();
+
+    statusText.textContent =
+      "Kamera dan mikrofon aktif 💜";
+
+  } catch (error) {
+    statusText.textContent =
+      "Gagal mengaktifkan kamera/mikrofon.";
+
+    alert("Kamera/mikrofon gagal: " + error.message);
+  }
+}
+
+document.getElementById("cameraBtn")
+  .addEventListener("click", activateCamera);
+
+/* REFRESH DEVICE BUTTON */
+
+document.getElementById("refreshMicBtn")
+  .addEventListener("click", async () => {
+    await refreshMicrophones();
+  });
+
+/* CHANGE MICROPHONE */
+
+micSelect.addEventListener("change", async () => {
+  if (isRecording) {
+    alert("Stop rekaman sebelum mengganti mikrofon.");
+    return;
+  }
+
+  if (!micStream) {
+    micStatus.textContent =
+      "Pilihan mikrofon akan digunakan saat kamera diaktifkan.";
+    return;
+  }
+
+  try {
+    await acquireMicrophone();
+
+    if (audioContext) {
+      connectMicrophone();
+    }
+
+  } catch (error) {
+    alert("Tidak bisa mengganti mikrofon: " + error.message);
+  }
+});
 
 /* VOLUME CONTROLS */
 
@@ -436,44 +658,8 @@ audioFile.addEventListener("change", () => {
     "Musik dipilih: " + file.name;
 
   statusText.textContent =
-    "Musik siap. Aktifkan kamera sebelum merekam.";
+    "Musik siap. Hubungkan headset dan aktifkan kamera.";
 });
-
-/* CAMERA */
-
-async function activateCamera() {
-  try {
-    if (!navigator.mediaDevices?.getUserMedia) {
-      throw new Error("Akses kamera tidak tersedia.");
-    }
-
-    if (cameraStream) {
-      cameraStream.getTracks().forEach(track => track.stop());
-    }
-
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
-      audio: {
-        echoCancellation: true,
-        noiseSuppression: true,
-        autoGainControl: true
-      }
-    });
-
-    camera.srcObject = cameraStream;
-    await camera.play();
-
-    statusText.textContent =
-      "Kamera dan mikrofon aktif 💜";
-
-  } catch (error) {
-    cameraStream = null;
-    alert("Kamera/mikrofon gagal: " + error.message);
-  }
-}
-
-document.getElementById("cameraBtn")
-  .addEventListener("click", activateCamera);
 
 /* START RECORDING */
 
@@ -486,11 +672,10 @@ startBtn.addEventListener("click", async () => {
       return;
     }
 
-    if (!cameraStream) {
-      await activateCamera();
+    if (!cameraStream || !micStream) {
+      alert("Aktifkan kamera dan mikrofon terlebih dahulu.");
+      return;
     }
-
-    if (!cameraStream) return;
 
     if (!window.MediaRecorder) {
       throw new Error("MediaRecorder tidak didukung browser.");
@@ -507,7 +692,11 @@ startBtn.addEventListener("click", async () => {
     const audioTrack =
       outputDestination.stream.getAudioTracks()[0];
 
-    recordingStream = new MediaStream([
+    if (!videoTrack || !audioTrack) {
+      throw new Error("Track video atau audio tidak tersedia.");
+    }
+
+    const recordingStream = new MediaStream([
       videoTrack,
       audioTrack
     ]);
@@ -536,38 +725,42 @@ startBtn.addEventListener("click", async () => {
       }
     };
 
+    recorder.onerror = event => {
+      statusText.textContent =
+        "Terjadi kesalahan saat merekam.";
+      console.error(event);
+    };
+
     recorder.onstop = () => {
       const type = recorder.mimeType || "video/webm";
 
       const blob = new Blob(chunks, { type });
 
-      if (currentURL) {
-        URL.revokeObjectURL(currentURL);
+      if (currentRecordingURL) {
+        URL.revokeObjectURL(currentRecordingURL);
       }
 
-      currentURL = URL.createObjectURL(blob);
+      currentRecordingURL = URL.createObjectURL(blob);
 
-      resultVideo.src = currentURL;
+      resultVideo.src = currentRecordingURL;
       resultVideo.hidden = false;
 
       const extension =
         type.includes("mp4") ? "mp4" : "webm";
 
       document.getElementById("downloadArea").innerHTML =
-        '<a href="' + currentURL +
+        '<a href="' + currentRecordingURL +
         '" download="ayonyanyi-recording.' +
         extension +
         '">⬇️ Download hasil rekaman</a>';
 
-      statusText.textContent = "Rekaman selesai! 💜";
+      statusText.textContent =
+        "Rekaman selesai! Periksa hasil video dan audionya 💜";
     };
 
-    /*
-      Mulai recorder dan musik hampir bersamaan.
-    */
     const playPromise = activeMedia.play();
 
-    recorder.start();
+    recorder.start(250);
 
     await playPromise;
 
@@ -620,13 +813,26 @@ window.addEventListener("beforeunload", () => {
     cameraStream.getTracks().forEach(track => track.stop());
   }
 
+  if (micStream) {
+    micStream.getTracks().forEach(track => track.stop());
+  }
+
   if (audioContext && audioContext.state !== "closed") {
     audioContext.close();
   }
 
-  if (currentURL) URL.revokeObjectURL(currentURL);
-  if (currentMediaURL) URL.revokeObjectURL(currentMediaURL);
+  if (currentRecordingURL) {
+    URL.revokeObjectURL(currentRecordingURL);
+  }
+
+  if (currentMediaURL) {
+    URL.revokeObjectURL(currentMediaURL);
+  }
 });
+
+/* INITIAL DEVICE CHECK */
+
+refreshMicrophones();
 </script>
 
 </body>
