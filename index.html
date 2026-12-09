@@ -8,14 +8,12 @@
 <title>ayonyanyi — Karaoke Studio</title>
 
 <style>
-* {
-  box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
   margin: 0;
   background: #100d1b;
-  color: #fff;
+  color: white;
   font-family: -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
@@ -84,9 +82,7 @@ button {
   color: white;
 }
 
-button:disabled {
-  opacity: .4;
-}
+button:disabled { opacity: .4; }
 
 .media {
   width: 100%;
@@ -96,18 +92,6 @@ button:disabled {
   background: #08070d;
 }
 
-.controls {
-  display: flex;
-  gap: 9px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-
-.controls button {
-  flex: 1;
-}
-
-/* SELFIE CAMERA MIRROR */
 #camera {
   display: block;
   width: 100%;
@@ -116,11 +100,18 @@ button:disabled {
   object-fit: cover;
   background: #08070d;
   border-radius: 15px;
-
-  /* Membuat tampilan seperti bercermin */
-  transform: scaleX(-1) !important;
-  -webkit-transform: scaleX(-1) !important;
+  transform: scaleX(-1);
+  -webkit-transform: scaleX(-1);
 }
+
+.controls {
+  display: flex;
+  gap: 9px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+
+.controls button { flex: 1; }
 
 .status {
   color: #d7a8ff;
@@ -132,6 +123,22 @@ button:disabled {
   color: #aaa;
   font-size: 12px;
   line-height: 1.6;
+}
+
+.volume-control {
+  margin-top: 17px;
+}
+
+.volume-control label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.volume-control input {
+  width: 100%;
+  accent-color: #b779ed;
 }
 
 #downloadArea a {
@@ -157,98 +164,130 @@ footer {
 
 <main>
 
-  <!-- MUSIC -->
-  <section class="panel">
-    <h2>🎵 1. Pilih musik karaoke</h2>
+<section class="panel">
+  <h2>🎵 1. Pilih musik karaoke</h2>
 
+  <input
+    id="audioFile"
+    type="file"
+    accept="audio/*,video/mp4,video/webm"
+  >
+
+  <video
+    id="musicVideo"
+    class="media"
+    controls
+    playsinline
+    hidden
+  ></video>
+
+  <audio
+    id="musicAudio"
+    class="media"
+    controls
+    hidden
+  ></audio>
+
+  <p class="small" id="fileStatus">
+    Belum ada musik dipilih.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>🤳 2. Camera studio</h2>
+
+  <video
+    id="camera"
+    autoplay
+    muted
+    playsinline
+  ></video>
+
+  <div class="controls">
+    <button class="secondary" id="cameraBtn">
+      Aktifkan kamera
+    </button>
+  </div>
+
+  <p class="small">
+    Kamera depan dengan tampilan mirror.
+  </p>
+</section>
+
+<section class="panel">
+  <h2>🎚️ 3. Audio mixer</h2>
+
+  <div class="volume-control">
+    <label>
+      <span>🎵 Volume musik</span>
+      <strong id="musicValue">65%</strong>
+    </label>
     <input
-      id="audioFile"
-      type="file"
-      accept="audio/*,video/mp4,video/webm"
+      id="musicVolume"
+      type="range"
+      min="0"
+      max="100"
+      value="65"
     >
+  </div>
 
-    <video
-      id="musicVideo"
-      class="media"
-      controls
-      playsinline
-      hidden
-    ></video>
+  <div class="volume-control">
+    <label>
+      <span>🎙️ Volume vokal</span>
+      <strong id="voiceValue">100%</strong>
+    </label>
+    <input
+      id="voiceVolume"
+      type="range"
+      min="0"
+      max="200"
+      value="100"
+    >
+  </div>
 
-    <audio
-      id="musicAudio"
-      class="media"
-      controls
-      hidden
-    ></audio>
+  <p class="small">
+    Atur keseimbangan musik dan suara kamu.
+    Pengaturan ini memengaruhi hasil rekaman.
+  </p>
+</section>
 
-    <p class="small" id="fileStatus">
-      Belum ada musik dipilih.
-    </p>
-  </section>
+<section class="panel">
+  <h2>🔴 4. Recording studio</h2>
 
-  <!-- CAMERA -->
-  <section class="panel">
-    <h2>🤳 2. Camera studio</h2>
+  <div class="controls">
+    <button class="primary" id="startBtn">
+      ● Mulai rekam
+    </button>
 
-    <video
-      id="camera"
-      autoplay
-      muted
-      playsinline
-    ></video>
+    <button class="danger" id="stopBtn" disabled>
+      ■ Stop
+    </button>
+  </div>
 
-    <div class="controls">
-      <button class="secondary" id="cameraBtn">
-        Aktifkan kamera
-      </button>
-    </div>
+  <p class="status" id="status">
+    Studio siap digunakan.
+  </p>
 
-    <p class="small">
-      Kamera depan dengan tampilan mirror seperti bercermin.
-    </p>
-  </section>
+  <p class="small">
+    Musik dan mikrofon digabungkan ke dalam hasil rekaman.
+  </p>
+</section>
 
-  <!-- RECORDING -->
-  <section class="panel">
-    <h2>🎙️ 3. Recording studio</h2>
+<section class="panel">
+  <h2>💜 5. Hasil rekaman</h2>
 
-    <div class="controls">
-      <button class="primary" id="startBtn">
-        ● Mulai rekam
-      </button>
+  <video
+    id="resultVideo"
+    class="media"
+    controls
+    playsinline
+    hidden
+  ></video>
 
-      <button class="danger" id="stopBtn" disabled>
-        ■ Stop
-      </button>
-    </div>
-
-    <p class="status" id="status">
-      Studio siap digunakan.
-    </p>
-
-    <p class="small">
-      Musik dan suara mikrofon akan digabungkan
-      dengan video kamera saat merekam.
-    </p>
-  </section>
-
-  <!-- RESULT -->
-  <section class="panel">
-    <h2>💜 4. Hasil rekaman</h2>
-
-    <video
-      id="resultVideo"
-      class="media"
-      controls
-      playsinline
-      hidden
-    ></video>
-
-    <p id="downloadArea" class="small">
-      Hasil rekaman akan muncul di sini.
-    </p>
-  </section>
+  <p id="downloadArea" class="small">
+    Hasil rekaman akan muncul di sini.
+  </p>
+</section>
 
 </main>
 
@@ -262,27 +301,64 @@ const audio = document.getElementById("musicAudio");
 const video = document.getElementById("musicVideo");
 const camera = document.getElementById("camera");
 const resultVideo = document.getElementById("resultVideo");
+
 const statusText = document.getElementById("status");
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 
+const musicVolume = document.getElementById("musicVolume");
+const voiceVolume = document.getElementById("voiceVolume");
+
 let cameraStream = null;
 let recorder = null;
 let chunks = [];
+
 let audioContext = null;
 let musicSource = null;
 let micSource = null;
-let recordingStream = null;
+
+let musicGain = null;
+let micGain = null;
 let outputDestination = null;
+
+let recordingStream = null;
 let currentURL = null;
 let currentMediaURL = null;
 let activeMedia = null;
 
-/* SELECT KARAOKE MUSIC */
+let isRecording = false;
+
+/* VOLUME DISPLAY */
+
+musicVolume.addEventListener("input", () => {
+  document.getElementById("musicValue").textContent =
+    musicVolume.value + "%";
+
+  if (musicGain) {
+    musicGain.gain.value = musicVolume.value / 100;
+  }
+});
+
+voiceVolume.addEventListener("input", () => {
+  document.getElementById("voiceValue").textContent =
+    voiceVolume.value + "%";
+
+  if (micGain) {
+    micGain.gain.value = voiceVolume.value / 100;
+  }
+});
+
+/* SELECT MUSIC */
+
 audioFile.addEventListener("change", () => {
   const file = audioFile.files[0];
 
   if (!file) return;
+
+  if (isRecording) {
+    alert("Stop recording terlebih dahulu.");
+    return;
+  }
 
   if (currentMediaURL) {
     URL.revokeObjectURL(currentMediaURL);
@@ -322,11 +398,11 @@ audioFile.addEventListener("change", () => {
     "Musik siap. Aktifkan kamera sebelum merekam.";
 });
 
-/* ACTIVATE FRONT CAMERA */
+/* CAMERA */
+
 async function activateCamera() {
   try {
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
+    if (!navigator.mediaDevices?.getUserMedia) {
       throw new Error("Akses kamera tidak tersedia.");
     }
 
@@ -338,22 +414,25 @@ async function activateCamera() {
       video: {
         facingMode: "user"
       },
-      audio: true
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true
+      }
     });
 
     camera.srcObject = cameraStream;
-
     await camera.play();
 
     statusText.textContent =
-      "Kamera depan dan mikrofon aktif 💜";
+      "Kamera dan mikrofon aktif 💜";
 
   } catch (error) {
     cameraStream = null;
 
     alert(
-      "Kamera/mikrofon tidak bisa diaktifkan. " +
-      "Periksa izin Safari: " + error.message
+      "Kamera/mikrofon tidak bisa diaktifkan: " +
+      error.message
     );
   }
 }
@@ -362,8 +441,11 @@ document.getElementById("cameraBtn")
   .addEventListener("click", activateCamera);
 
 /* START RECORDING */
+
 startBtn.addEventListener("click", async () => {
   try {
+    if (isRecording) return;
+
     if (!activeMedia) {
       alert("Pilih musik karaoke terlebih dahulu.");
       return;
@@ -377,8 +459,20 @@ startBtn.addEventListener("click", async () => {
 
     if (!window.MediaRecorder) {
       throw new Error(
-        "Browser ini belum mendukung perekaman video."
+        "Browser ini belum mendukung MediaRecorder."
       );
+    }
+
+    if (activeMedia.readyState < 2) {
+      await new Promise((resolve, reject) => {
+        activeMedia.addEventListener("canplay", resolve, {
+          once: true
+        });
+
+        activeMedia.addEventListener("error", reject, {
+          once: true
+        });
+      });
     }
 
     audioContext = new (
@@ -393,14 +487,29 @@ startBtn.addEventListener("click", async () => {
     musicSource =
       audioContext.createMediaElementSource(activeMedia);
 
-    musicSource.connect(audioContext.destination);
-    musicSource.connect(outputDestination);
+    musicGain = audioContext.createGain();
+    micGain = audioContext.createGain();
+
+    musicGain.gain.value =
+      musicVolume.value / 100;
+
+    micGain.gain.value =
+      voiceVolume.value / 100;
+
+    musicSource.connect(musicGain);
+    musicGain.connect(outputDestination);
 
     micSource =
       audioContext.createMediaStreamSource(cameraStream);
 
-    micSource.connect(audioContext.destination);
-    micSource.connect(outputDestination);
+    micSource.connect(micGain);
+    micGain.connect(outputDestination);
+
+    /*
+      PENTING:
+      Mikrofon TIDAK dihubungkan ke speaker.
+      Mikrofon hanya masuk ke jalur rekaman.
+    */
 
     const videoTrack =
       cameraStream.getVideoTracks()[0];
@@ -438,7 +547,7 @@ startBtn.addEventListener("click", async () => {
     };
 
     recorder.onstop = () => {
-      const type = recorder.mimeType || "video/mp4";
+      const type = recorder.mimeType || "video/webm";
 
       const blob = new Blob(chunks, {
         type: type
@@ -470,6 +579,7 @@ startBtn.addEventListener("click", async () => {
 
     await activeMedia.play();
 
+    isRecording = true;
     startBtn.disabled = true;
     stopBtn.disabled = false;
 
@@ -480,28 +590,30 @@ startBtn.addEventListener("click", async () => {
     statusText.textContent =
       "Terjadi kendala: " + error.message;
 
-    alert(
-      "Belum bisa mulai merekam: " + error.message
-    );
+    alert("Belum bisa merekam: " + error.message);
 
     cleanupAudio();
   }
 });
 
 /* CLEANUP AUDIO */
+
 function cleanupAudio() {
-  if (audioContext &&
-      audioContext.state !== "closed") {
+  if (audioContext && audioContext.state !== "closed") {
     audioContext.close();
   }
 
   audioContext = null;
   musicSource = null;
   micSource = null;
+  musicGain = null;
+  micGain = null;
   outputDestination = null;
+  recordingStream = null;
 }
 
 /* STOP RECORDING */
+
 stopBtn.addEventListener("click", () => {
   if (recorder && recorder.state !== "inactive") {
     recorder.stop();
@@ -511,13 +623,16 @@ stopBtn.addEventListener("click", () => {
     activeMedia.pause();
   }
 
+  isRecording = false;
+
   startBtn.disabled = false;
   stopBtn.disabled = true;
 
   cleanupAudio();
 });
 
-/* CLEANUP WHEN LEAVING PAGE */
+/* CLEANUP */
+
 window.addEventListener("beforeunload", () => {
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
