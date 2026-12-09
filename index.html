@@ -8,7 +8,9 @@
 <title>ayonyanyi — Karaoke Studio</title>
 
 <style>
-* { box-sizing: border-box; }
+* {
+  box-sizing: border-box;
+}
 
 body {
   margin: 0;
@@ -105,7 +107,9 @@ button:disabled {
   flex: 1;
 }
 
-.camera {
+/* SELFIE CAMERA MIRROR */
+#camera {
+  display: block;
   width: 100%;
   aspect-ratio: 3 / 4;
   max-height: 470px;
@@ -113,8 +117,9 @@ button:disabled {
   background: #08070d;
   border-radius: 15px;
 
-  /* Mirror preview kamera depan */
-  transform: scaleX(-1);
+  /* Membuat tampilan seperti bercermin */
+  transform: scaleX(-1) !important;
+  -webkit-transform: scaleX(-1) !important;
 }
 
 .status {
@@ -152,29 +157,46 @@ footer {
 
 <main>
 
+  <!-- MUSIC -->
   <section class="panel">
     <h2>🎵 1. Pilih musik karaoke</h2>
 
-    <input id="audioFile" type="file"
-      accept="audio/*,video/mp4,video/webm">
+    <input
+      id="audioFile"
+      type="file"
+      accept="audio/*,video/mp4,video/webm"
+    >
 
-    <video id="musicVideo" class="media"
-      controls playsinline hidden></video>
+    <video
+      id="musicVideo"
+      class="media"
+      controls
+      playsinline
+      hidden
+    ></video>
 
-    <audio id="musicAudio" class="media"
-      controls hidden></audio>
+    <audio
+      id="musicAudio"
+      class="media"
+      controls
+      hidden
+    ></audio>
 
     <p class="small" id="fileStatus">
       Belum ada musik dipilih.
     </p>
   </section>
 
+  <!-- CAMERA -->
   <section class="panel">
     <h2>🤳 2. Camera studio</h2>
 
-    <video id="camera"
-      class="camera"
-      autoplay muted playsinline></video>
+    <video
+      id="camera"
+      autoplay
+      muted
+      playsinline
+    ></video>
 
     <div class="controls">
       <button class="secondary" id="cameraBtn">
@@ -183,10 +205,11 @@ footer {
     </div>
 
     <p class="small">
-      Gunakan kamera depan untuk merekam penampilanmu.
+      Kamera depan dengan tampilan mirror seperti bercermin.
     </p>
   </section>
 
+  <!-- RECORDING -->
   <section class="panel">
     <h2>🎙️ 3. Recording studio</h2>
 
@@ -205,17 +228,22 @@ footer {
     </p>
 
     <p class="small">
-      Saat mulai merekam, musik akan diputar dan suara
-      mikrofon akan digabungkan dengan video kamera.
+      Musik dan suara mikrofon akan digabungkan
+      dengan video kamera saat merekam.
     </p>
   </section>
 
+  <!-- RESULT -->
   <section class="panel">
     <h2>💜 4. Hasil rekaman</h2>
 
-    <video id="resultVideo"
+    <video
+      id="resultVideo"
       class="media"
-      controls playsinline hidden></video>
+      controls
+      playsinline
+      hidden
+    ></video>
 
     <p id="downloadArea" class="small">
       Hasil rekaman akan muncul di sini.
@@ -224,7 +252,9 @@ footer {
 
 </main>
 
-<footer>Made with 💜 by ayonyanyi</footer>
+<footer>
+  Made with 💜 by ayonyanyi
+</footer>
 
 <script>
 const audioFile = document.getElementById("audioFile");
@@ -248,8 +278,10 @@ let currentURL = null;
 let currentMediaURL = null;
 let activeMedia = null;
 
+/* SELECT KARAOKE MUSIC */
 audioFile.addEventListener("change", () => {
   const file = audioFile.files[0];
+
   if (!file) return;
 
   if (currentMediaURL) {
@@ -260,6 +292,7 @@ audioFile.addEventListener("change", () => {
 
   audio.pause();
   video.pause();
+
   audio.removeAttribute("src");
   video.removeAttribute("src");
 
@@ -289,23 +322,35 @@ audioFile.addEventListener("change", () => {
     "Musik siap. Aktifkan kamera sebelum merekam.";
 });
 
+/* ACTIVATE FRONT CAMERA */
 async function activateCamera() {
   try {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      throw new Error("Akses kamera tidak tersedia.");
+    }
+
     if (cameraStream) {
       cameraStream.getTracks().forEach(track => track.stop());
     }
 
     cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "user" },
+      video: {
+        facingMode: "user"
+      },
       audio: true
     });
 
     camera.srcObject = cameraStream;
 
+    await camera.play();
+
     statusText.textContent =
-      "Kamera dan mikrofon aktif 💜";
+      "Kamera depan dan mikrofon aktif 💜";
 
   } catch (error) {
+    cameraStream = null;
+
     alert(
       "Kamera/mikrofon tidak bisa diaktifkan. " +
       "Periksa izin Safari: " + error.message
@@ -316,15 +361,9 @@ async function activateCamera() {
 document.getElementById("cameraBtn")
   .addEventListener("click", activateCamera);
 
+/* START RECORDING */
 startBtn.addEventListener("click", async () => {
   try {
-    if (!navigator.mediaDevices ||
-        !navigator.mediaDevices.getUserMedia) {
-      throw new Error(
-        "Browser tidak mendukung akses kamera."
-      );
-    }
-
     if (!activeMedia) {
       alert("Pilih musik karaoke terlebih dahulu.");
       return;
@@ -400,7 +439,10 @@ startBtn.addEventListener("click", async () => {
 
     recorder.onstop = () => {
       const type = recorder.mimeType || "video/mp4";
-      const blob = new Blob(chunks, { type });
+
+      const blob = new Blob(chunks, {
+        type: type
+      });
 
       if (currentURL) {
         URL.revokeObjectURL(currentURL);
@@ -446,6 +488,7 @@ startBtn.addEventListener("click", async () => {
   }
 });
 
+/* CLEANUP AUDIO */
 function cleanupAudio() {
   if (audioContext &&
       audioContext.state !== "closed") {
@@ -458,6 +501,7 @@ function cleanupAudio() {
   outputDestination = null;
 }
 
+/* STOP RECORDING */
 stopBtn.addEventListener("click", () => {
   if (recorder && recorder.state !== "inactive") {
     recorder.stop();
@@ -473,6 +517,7 @@ stopBtn.addEventListener("click", () => {
   cleanupAudio();
 });
 
+/* CLEANUP WHEN LEAVING PAGE */
 window.addEventListener("beforeunload", () => {
   if (cameraStream) {
     cameraStream.getTracks().forEach(track => track.stop());
